@@ -1,126 +1,724 @@
-![遊戲封面](icon.png)
-  # 洛克人衛生射擊 - 健康守護戰
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-import pygame
-import random
-import sys
-import os
+<title>健康防衛消消樂 PRO</title>
 
-pygame.init()
+<style>
 
-  WIDTH, HEIGHT = 800, 600
-  screen = pygame.display.set_mode((WIDTH, HEIGHT))
-  pygame.display.set_caption("洛克人衛生射擊-健康守護戰")
+*{
+    box-sizing:border-box;
+}
 
-  # === 設定視窗圖示 ===
-  icon_path = "icon_png"
-  if os.path.exists(icon_path):
-  icon = pygame.image.load(icon_path)
-  pygmae.display.set_icon(icon)
+body{
+    margin:0;
+    background:linear-gradient(180deg,#d7f3ff,#ffffff);
+    font-family:"Microsoft JhengHei",sans-serif;
+    overflow-x:hidden;
+}
 
-  clock = pygame.time.Clock()
+h2{
+    margin:0 0 15px 0;
+}
 
-  # 顏色 (備用)
-  WHITE = (255, 255,255)
-  BLACK = (0, 0, 0)
-  RED = (0 , 0, 0)
-  GREEN = (0, 255, 0)
-  BLUE = (0, 100, 255)
+#topBar{
+    width:1400px;
+    margin:20px auto;
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-start;
+}
 
- # ====================== 載入圖片 ======================
-def load_image(filename, default_size, color=BLUE):
-    path = os.path.join("assets", filename)
-    if os.path.exists(path):
-        try:
-            img = pygame.image.load(path).convert_alpha()
-            return pygame.transform.scale(img, default_size)
-        except:
-            pass
-    # 找不到圖片就用預設色塊
-    surf = pygame.Surface(default_size)
-    surf.fill(color)
-    return surf
+#leftPanel{
+    color:#0d47a1;
+    font-size:24px;
+}
 
-# 載入圖示
-player_img = load_image("player.png", (40, 50), BLUE)
-enemy_img = load_image("enemy.png", (35, 35), RED)
-bullet_img = load_image("bullet.png", (20, 8), (255, 220, 0))
+#skillPanel{
+    display:flex;
+    gap:20px;
+}
 
-class Player(pygame.sprite.Sprite):
-    def _init_(self):
-        super()._init_()
-        self.image = player_img
-        self.rect = self.image.get_rect()
-        self.rect.x = 100
-        self.rect.y = HEIGHT // 2
-        self.speed = 8
-        self.vel_y = 0
+.skillCard{
+    background:white;
+    padding:18px;
+    border-radius:18px;
+    box-shadow:0 5px 15px rgba(0,0,0,0.15);
+    width:300px;
+}
 
-    def update(self):
-        keys = pygame.key.get_pressed()
-        if keys[pygame.K_UP] or keys[pygame.K_w]:
-            self.rect.y -= self.speed
-        if keys[pygame.K_DOWN] or keys[pygame.K_s]:
-            self.rect.y += self.speed
+.skillTitle{
+    font-size:22px;
+    font-weight:bold;
+    margin-bottom:10px;
+}
 
-        self.vel_y += 0.8
-        self.rect.y += self.vel_y
+.condition{
+    margin-top:12px;
+    color:#555;
+    font-size:16px;
+    line-height:1.6;
+}
 
-        if self.rect.top < 50: 
-            self.rect.top = 50
-        if self.rect.bottom > HEIGHT - 50:
-            self.rect.bottom = HEIGHT - 50
-            self.vel_y = 0
+.skillBtn{
+    width:100%;
+    padding:15px;
+    border:none;
+    border-radius:14px;
+    font-size:22px;
+    cursor:pointer;
+    background:#42a5f5;
+    color:white;
+    font-weight:bold;
+    transition:0.2s;
+}
 
-    def shoot(self):
-        bullet = Bullet(self.rect.right, self.rect.centery)
-        all_sprites.add(bullet)
-        bullets.add(bullet)
+.skillBtn:hover{
+    transform:scale(1.05);
+}
 
-class Bullet(pygame.sprite.Sprite):
-    def _init_(self, x, y):
-        super()._init_()
-        self.image = bullet_img
-        self.rect = self.image.get_rect(center=(x, y))
-        self.speed = 15
+#game{
+    width:980px;
+    height:980px;
+    margin:20px auto;
+    display:grid;
+    grid-template-columns:repeat(8,1fr);
+    grid-template-rows:repeat(8,1fr);
+    gap:8px;
+    background:#90caf9;
+    padding:15px;
+    border-radius:25px;
+    box-shadow:0 10px 30px rgba(0,0,0,0.25);
+}
 
-    def update(self):
-        self.rect.x += self.speed
-        if self.rect.left > WIDTH:
-            self.kill()
+.cell{
+    background:white;
+    border-radius:18px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:60px;
+    cursor:pointer;
+    transition:
+        transform 0.25s,
+        opacity 0.3s;
+    user-select:none;
+    position:relative;
+    overflow:hidden;
+}
 
-class Enemy(pygame.sprite.Sprite):
-    def _init_(self):
-        super()._init_()
-        self.image = enemy_img
-        self.rect = self.image.get_rect()
-        self.rect.x = WIDTH + random.randint(0, 100)
-        self.rect.y = random.randint(80, HEIGHT - 80)
-        self.speed = random.randint(4, 7)
+.cell:hover{
+    transform:scale(1.08);
+}
 
-    def update(self):
-        self.rect.x -= self.speed
-        if self.rect.right < 0:
-            self.kill()
+.selected{
+    outline:5px solid #ff9800;
+}
 
-# ====================== 題庫（20題） ======================
-questions = [ ... ]   # 保持原本的20題題庫（可自行擴充）
+.destroy{
+    animation:explode 0.35s forwards;
+}
 
-# ====================== 遊戲初始化 ======================
-player = Player()
-all_sprites = pygame.sprite.Group()
-all_sprites.add(player)
-bullets = pygame.sprite.Group()
-enemies = pygame.sprite.Group()
+.fall{
+    animation:fallAnim 0.35s;
+}
 
-lives = 3
-score = 0
-game_over = False
-asking_question = False
-current_question = None
-selected = 0
+@keyframes explode{
 
-# ====================== 其餘程式碼（draw_text、show_question、主迴圈）======================
-# ...（與上一版幾乎相同，只需替換 class 定義即可）
+    0%{
+        transform:scale(1);
+        opacity:1;
+    }
 
-# 在主迴圈中 all_sprites.draw(screen) 會自動使用圖片
+    100%{
+        transform:scale(0);
+        opacity:0;
+    }
+}
+
+@keyframes fallAnim{
+
+    0%{
+        transform:translateY(-60px);
+        opacity:0;
+    }
+
+    100%{
+        transform:translateY(0);
+        opacity:1;
+    }
+}
+
+#tip{
+    width:980px;
+    margin:20px auto;
+    background:white;
+    padding:18px;
+    border-radius:18px;
+    text-align:center;
+    box-shadow:0 5px 15px rgba(0,0,0,0.15);
+    font-size:22px;
+    color:#333;
+}
+
+#combo{
+    position:fixed;
+    top:120px;
+    left:50%;
+    transform:translateX(-50%);
+    font-size:60px;
+    color:#ff5722;
+    font-weight:bold;
+    opacity:0;
+    pointer-events:none;
+}
+
+.showCombo{
+    animation:comboAnim 1s;
+}
+
+@keyframes comboAnim{
+
+    0%{
+        opacity:0;
+        transform:translateX(-50%) scale(0.5);
+    }
+
+    40%{
+        opacity:1;
+        transform:translateX(-50%) scale(1.4);
+    }
+
+    100%{
+        opacity:0;
+        transform:translateX(-50%) scale(1);
+    }
+}
+
+@media(max-width:1500px){
+
+    body{
+        zoom:0.8;
+    }
+}
+
+</style>
+</head>
+
+<body>
+
+<div id="topBar">
+
+    <div id="leftPanel">
+
+        <h2>🩺 健康防衛消消樂 PRO</h2>
+
+        <div id="score">分數：0</div>
+
+        <br>
+
+        <div id="level">關卡：1</div>
+
+        <br>
+
+        <div id="goal">下一關需求：500 分</div>
+
+    </div>
+
+    <div id="skillPanel">
+
+        <div class="skillCard">
+
+            <div class="skillTitle">
+                💉 疫苗炸彈
+            </div>
+
+            <button class="skillBtn" onclick="quizBomb()">
+                使用技能
+            </button>
+
+            <div class="condition">
+                ✅ 使用條件：<br>
+                回答衛教問題並答對
+            </div>
+
+        </div>
+
+        <div class="skillCard">
+
+            <div class="skillTitle">
+                🧼 全面消毒
+            </div>
+
+            <button
+                class="skillBtn"
+                id="cleanBtn"
+                onclick="cleanVirus()">
+
+                🧼 全面消毒 (0/10)
+
+            </button>
+
+            <div class="condition">
+                ✅ 使用條件：<br>
+                完成10次消除後可使用
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<div id="game"></div>
+
+<div id="tip">
+    消除健康道具，學習防疫知識！
+</div>
+
+<div id="combo"></div>
+
+<script>
+
+const size=8;
+
+const icons=[
+    "🦠",
+    "😷",
+    "🧼",
+    "💉",
+    "🥦"
+];
+
+const tips=[
+
+"勤洗手能有效降低感染風險！",
+
+"均衡飲食有助提升免疫力！",
+
+"接種疫苗可降低重症機率！",
+
+"規律運動能提升身體防護力！",
+
+"戴口罩可降低飛沫傳播！"
+];
+
+const quizList=[
+
+{
+q:"戴口罩主要可以降低什麼？",
+a:"飛沫"
+},
+
+{
+q:"勤洗手可以降低什麼風險？",
+a:"感染"
+},
+
+{
+q:"疫苗主要用途是什麼？",
+a:"重症"
+},
+
+{
+q:"均衡飲食有助提升什麼？",
+a:"免疫力"
+}
+
+];
+
+const levelTargets=[500,1200,2500];
+
+let board=[];
+
+let score=0;
+
+let level=1;
+
+let combo=0;
+
+let eliminateCount=0;
+
+let cleanReady=false;
+
+let selected=null;
+
+const game=document.getElementById("game");
+
+function randomIcon(){
+
+    return icons[
+        Math.floor(Math.random()*icons.length)
+    ];
+}
+
+function init(){
+
+    board=[];
+
+    for(let r=0;r<size;r++){
+
+        let row=[];
+
+        for(let c=0;c<size;c++){
+
+            row.push(randomIcon());
+        }
+
+        board.push(row);
+    }
+
+    render();
+}
+
+function render(){
+
+    game.innerHTML="";
+
+    for(let r=0;r<size;r++){
+
+        for(let c=0;c<size;c++){
+
+            const cell=document.createElement("div");
+
+            cell.className="cell fall";
+
+            cell.innerText=board[r][c];
+
+            cell.dataset.row=r;
+
+            cell.dataset.col=c;
+
+            cell.onclick=clickCell;
+
+            game.appendChild(cell);
+        }
+    }
+}
+
+function clickCell(){
+
+    const r=parseInt(this.dataset.row);
+
+    const c=parseInt(this.dataset.col);
+
+    if(!selected){
+
+        selected={r,c};
+
+        this.classList.add("selected");
+
+    }else{
+
+        const dist=
+            Math.abs(selected.r-r)+
+            Math.abs(selected.c-c);
+
+        if(dist===1){
+
+            swap(selected.r,selected.c,r,c);
+
+            if(findMatches().length>0){
+
+                process();
+
+            }else{
+
+                swap(selected.r,selected.c,r,c);
+            }
+        }
+
+        selected=null;
+
+        render();
+    }
+}
+
+function swap(r1,c1,r2,c2){
+
+    let temp=board[r1][c1];
+
+    board[r1][c1]=board[r2][c2];
+
+    board[r2][c2]=temp;
+}
+
+function findMatches(){
+
+    let matched=[];
+
+    // 橫向
+
+    for(let r=0;r<size;r++){
+
+        for(let c=0;c<size-2;c++){
+
+            let a=board[r][c];
+
+            if(
+                a &&
+                a===board[r][c+1] &&
+                a===board[r][c+2]
+            ){
+
+                matched.push([r,c]);
+
+                matched.push([r,c+1]);
+
+                matched.push([r,c+2]);
+            }
+        }
+    }
+
+    // 縱向
+
+    for(let c=0;c<size;c++){
+
+        for(let r=0;r<size-2;r++){
+
+            let a=board[r][c];
+
+            if(
+                a &&
+                a===board[r+1][c] &&
+                a===board[r+2][c]
+            ){
+
+                matched.push([r,c]);
+
+                matched.push([r+1,c]);
+
+                matched.push([r+2,c]);
+            }
+        }
+    }
+
+    return matched;
+}
+
+function process(){
+
+    let matched=findMatches();
+
+    if(matched.length===0){
+
+        combo=0;
+
+        return;
+    }
+
+    combo++;
+
+    showCombo(combo);
+
+    matched.forEach(pos=>{
+
+        board[pos[0]][pos[1]]=null;
+    });
+
+    score+=matched.length*10*combo;
+
+    eliminateCount++;
+
+    updateCleanButton();
+
+    updateUI();
+
+    document.getElementById("tip").innerText=
+        tips[
+            Math.floor(Math.random()*tips.length)
+        ];
+
+    setTimeout(()=>{
+
+        dropTiles();
+
+        render();
+
+        setTimeout(process,300);
+
+    },250);
+}
+
+function dropTiles(){
+
+    for(let c=0;c<size;c++){
+
+        let arr=[];
+
+        for(let r=size-1;r>=0;r--){
+
+            if(board[r][c]!=null){
+
+                arr.push(board[r][c]);
+            }
+        }
+
+        while(arr.length<size){
+
+            arr.push(randomIcon());
+        }
+
+        for(let r=size-1;r>=0;r--){
+
+            board[r][c]=arr[size-1-r];
+        }
+    }
+}
+
+function updateUI(){
+
+    document.getElementById("score").innerText=
+        "分數："+score;
+
+    if(level<=3){
+
+        document.getElementById("goal").innerText=
+            "下一關需求："+levelTargets[level-1]+" 分";
+    }
+
+    if(
+        level<4 &&
+        score>=levelTargets[level-1]
+    ){
+
+        level++;
+
+        document.getElementById("level").innerText=
+            "關卡："+level;
+
+        alert("🎉 恭喜進入第 "+level+" 關！");
+    }
+}
+
+function updateCleanButton(){
+
+    const btn=document.getElementById("cleanBtn");
+
+    btn.innerText=
+        `🧼 全面消毒 (${eliminateCount}/10)`;
+
+    if(eliminateCount>=10){
+
+        cleanReady=true;
+
+        btn.style.background="#43a047";
+
+    }else{
+
+        cleanReady=false;
+
+        btn.style.background="#42a5f5";
+    }
+}
+
+function showCombo(num){
+
+    const comboDiv=document.getElementById("combo");
+
+    comboDiv.innerText=
+        num+" COMBO!";
+
+    comboDiv.classList.remove("showCombo");
+
+    void comboDiv.offsetWidth;
+
+    comboDiv.classList.add("showCombo");
+}
+
+function quizBomb(){
+
+    let q=
+        quizList[
+            Math.floor(Math.random()*quizList.length)
+        ];
+
+    let userAns=prompt(q.q);
+
+    if(userAns==null){
+
+        return;
+    }
+
+    if(userAns.includes(q.a)){
+
+        alert("✅ 答對了！發動疫苗炸彈！");
+
+        useBomb();
+
+    }else{
+
+        alert("❌ 答錯了！");
+    }
+}
+
+function useBomb(){
+
+    let r=
+        Math.floor(Math.random()*size);
+
+    let c=
+        Math.floor(Math.random()*size);
+
+    for(let rr=r-1;rr<=r+1;rr++){
+
+        for(let cc=c-1;cc<=c+1;cc++){
+
+            if(
+                rr>=0 &&
+                rr<size &&
+                cc>=0 &&
+                cc<size
+            ){
+
+                board[rr][cc]=null;
+            }
+        }
+    }
+
+    dropTiles();
+
+    render();
+}
+
+function cleanVirus(){
+
+    if(!cleanReady){
+
+        alert("需要完成10次消除才可使用！");
+
+        return;
+    }
+
+    for(let r=0;r<size;r++){
+
+        for(let c=0;c<size;c++){
+
+            if(board[r][c]=="🦠"){
+
+                board[r][c]=null;
+            }
+        }
+    }
+
+    eliminateCount=0;
+
+    updateCleanButton();
+
+    dropTiles();
+
+    render();
+
+    alert("🧼 已完成全面消毒！");
+}
+
+init();
+
+updateCleanButton();
+
+</script>
+
+</body>
+</html>
